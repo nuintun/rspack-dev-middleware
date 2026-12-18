@@ -1,0 +1,51 @@
+# MultiCompiler Web Development Middleware Design
+
+## Intent
+
+Allow `rspack([nodeConfig, webConfig])` to use one dev-middleware instance while preserving each compiler's platform-specific behavior. Node compilers continue to participate in the shared MultiCompiler watch cycle and emit normal build output; Web compilers additionally receive the dev middleware output filesystem, HTTP asset serving, HMR hooks, HMR plugins, and injected client.
+
+## Goals
+
+- Keep one `MultiCompiler.watch()` lifecycle for all child compilers.
+- Use `compiler.platform.web` to identify Web compilers.
+- Apply dev-only behavior only to Web child compilers.
+- Keep Node compiler output on its configured output filesystem.
+- Build dev file services only from Web child compilation stats.
+- Preserve the existing behavior for a single Web compiler and for a MultiCompiler containing only Web compilers.
+
+## Non-goals
+
+- Do not disable Node watch.
+- Do not create independent watchers for Node and Web.
+- Do not add public options or dependencies.
+- Do not change the public middleware/Expose API.
+- Do not change production compilation behavior.
+
+## Approaches
+
+1. **Filter child compilers for every dev operation.** Rejected: this would split or reconstruct the MultiCompiler and complicate the unified watch lifecycle.
+2. **Keep MultiCompiler watch; scope dev/HMR behavior to Web children.** Selected: it preserves Rspack's shared watcher and limits the change to the existing compiler iteration points.
+3. **Keep the current all-child dev setup and filter only HMR.** Rejected: Node output would still be redirected to memfs and exposed as HTTP assets.
+
+## Design
+
+- Determine Web child compilers with `compiler.platform.web`.
+- Keep `setupWatching` operating on the original compiler/MultiCompiler unchanged.
+- Set the middleware output filesystem only on Web compilers.
+- Register write-to-disk hooks only on Web compilers; Node's native output path remains untouched.
+- Validate `output.publicPath` only for Web compilers because only they are served by this middleware.
+- Register dev lifecycle hooks on Web compilers and retain the original MultiCompiler watcher for lifecycle control. The implementation must preserve a coherent dev-ready state when child compilers finish independently; tests must cover Node-first and Web-first completion.
+- Inject HMR output names, hooks, HMR plugin, and client only into Web compilers.
+- Filter MultiStats to Web child stats before deriving HTTP file services or exposing dev compilation callbacks/stats. Keep Node compilation active without making its assets available through the Web middleware.
+
+## Constraints
+
+- Existing TypeScript, Rspack, Koa, and test conventions only.
+- No `any`, no non-null assertions, no new dependencies.
+- Preserve existing comments and formatting except where the behavior requires a change.
+- Keep single-compiler behavior unchanged.
+- A mixed MultiCompiler must watch both children, serve only Web output from middleware memory FS, and write Node output through its configured filesystem.
+
+## Acceptance
+
+A regression test with one Node compiler and one Web compiler proves that both are watched, Node output is not redirected to middleware memfs or served over HTTP, and only Web receives HMR/client injection. Existing test/build/type-check commands must also pass.
