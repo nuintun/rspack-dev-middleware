@@ -172,6 +172,12 @@ test('MultiCompiler serves shared public paths and prefers the most specific pre
   const entries = ['alpha', 'beta', 'root'];
   const configs = [
     {
+      name: 'root',
+      filename: 'assets/alpha.js',
+      publicPath: '/',
+      outputPath: join(root, 'root-output')
+    },
+    {
       name: 'alpha',
       filename: 'alpha.js',
       publicPath: '/assets/',
@@ -182,12 +188,6 @@ test('MultiCompiler serves shared public paths and prefers the most specific pre
       filename: 'beta.js',
       publicPath: '/assets/',
       outputPath: join(root, 'beta-output')
-    },
-    {
-      name: 'root',
-      filename: 'assets/alpha.js',
-      publicPath: '/',
-      outputPath: join(root, 'root-output')
     }
   ];
   const fs = createFsFromVolume(new Volume());
