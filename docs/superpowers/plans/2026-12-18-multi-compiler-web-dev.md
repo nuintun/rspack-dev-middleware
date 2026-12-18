@@ -37,7 +37,6 @@
 - Modify: `src/server/utils.ts`
 - Modify: `src/server/dev/utils/setupOutputFileSystem.ts`
 - Modify: `src/server/dev/utils/setupWriteToDisk.ts`
-- Modify: `src/server/utils.ts` (public-path validation)
 - Test: `tests/multi-compiler.test.mjs`
 
 **Interfaces:**
@@ -73,7 +72,7 @@
 ### Task 3: Verify unified watch and regression behavior
 
 **Files:**
-- Modify: `tests/multi-compiler.test.mjs` (if additional coverage is needed)
+- Modify: `tests/multi-compiler.test.mjs` (regression coverage)
 - No production changes expected in `src/server/dev/utils/setupWatching.ts` or `src/server/dev/utils/setupHooks.ts`.
 
 **Interfaces:**
@@ -81,7 +80,14 @@
 - Preserves: `setupHooks` continues listening to aggregate MultiCompiler hooks.
 
 - [ ] **Step 1: Add integration assertions** that both child compilers complete under the same watcher and that the middleware exposes only Web assets.
-- [ ] **Step 2: Run `node --test tests/multi-compiler.test.mjs`** and confirm the integration test passes.
+- [ ] **Step 2: Run `pnpm test:multi-compiler`** and confirm the integration test passes.
 - [ ] **Step 3: Run the full project verification:** `pnpm test`, `pnpm lint`, and `pnpm build`.
 - [ ] **Step 4: Inspect the final diff** for API changes, accidental Node compiler mutations, and unrelated formatting changes.
 - [ ] **Step 5: Run the Ponytail review** and remove any unnecessary code introduced by the implementation.
+
+## Execution status
+
+- Implemented the Web compiler selector and applied it to output filesystem setup, write-to-disk hooks, public-path validation, and HMR setup.
+- Added integration coverage for Node disk output, Web memfs output, Web-only HTTP serving, Web-only write-to-disk filtering, aggregate MultiStats callbacks, HMR output filename isolation, and platform-scoped public-path validation.
+- Preserved the existing MultiCompiler watch and aggregate hooks without production changes.
+- **Verification pending:** this execution environment cannot resolve GitHub or clone the repository, and has no local dependency workspace. The regression suite, `pnpm lint`, and full build have not been run here. Run `pnpm test:multi-compiler` and `pnpm lint` in a checkout before merging.
