@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -142,6 +142,24 @@ test('HMR setup mutates and injects into Web compiler only', async () => {
       await close(middleware);
     }
 
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('function publicPath is rejected only for Web compilers', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'rspack-multi-compiler-public-path-'));
+  const { compiler } = createCompiler(root);
+  const [nodeCompiler, webCompiler] = compiler.compilers;
+
+  try {
+    assert.equal(typeof nodeCompiler.options.output.publicPath, 'function');
+    webCompiler.options.output.publicPath = () => '/web/';
+
+    await assert.rejects(server(compiler, { hot: false }), {
+      name: 'TypeError',
+      message: 'function type public path is not supported'
+    });
+  } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
