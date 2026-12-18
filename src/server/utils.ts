@@ -22,7 +22,7 @@ export function isFunction(value: unknown): value is Function {
 }
 
 export function assertPublicPath(compiler: UnionCompiler): never | void {
-  const compilers = getCompilers(compiler);
+  const compilers = getWebCompilers(compiler);
 
   for (const { options } of compilers) {
     if (isFunction(options.output.publicPath)) {
@@ -37,6 +37,10 @@ export function getCompilers(compiler: UnionCompiler): rspack.Compiler[] {
   }
 
   return [compiler];
+}
+
+export function getWebCompilers(compiler: UnionCompiler): rspack.Compiler[] {
+  return getCompilers(compiler).filter(compiler => compiler.platform.web);
 }
 
 export function toStatsPreset(stats?: rspack.StatsValue): rspack.StatsOptions {
