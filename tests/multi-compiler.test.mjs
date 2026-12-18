@@ -249,6 +249,10 @@ test('MultiCompiler refreshes hash-based public paths after recompilation', asyn
   const outputPath = join(root, 'web-output');
   const fs = createFsFromVolume(new Volume());
   const statsResults = [];
+  let resolveNextStats;
+  const nextStats = new Promise(resolve => {
+    resolveNextStats = resolve;
+  });
   let middleware;
   let appServer;
 
@@ -273,6 +277,10 @@ test('MultiCompiler refreshes hash-based public paths after recompilation', asyn
       fs,
       onCompilationDone(stats) {
         statsResults.push(stats);
+
+        if (statsResults.length > 1) {
+          resolveNextStats(stats);
+        }
       }
     });
 
@@ -301,8 +309,8 @@ test('MultiCompiler refreshes hash-based public paths after recompilation', asyn
       });
     });
 
-    const nextStats = statsResults.at(-1);
-    const nextPublicPath = getPublicPath(nextStats);
+    const updatedStats = await nextStats;
+    const nextPublicPath = getPublicPath(updatedStats);
     const nextResponse = await fetch(`http://127.0.0.1:${address.port}${nextPublicPath}main.js`);
 
     assert.notEqual(nextPublicPath, initialPublicPath);
