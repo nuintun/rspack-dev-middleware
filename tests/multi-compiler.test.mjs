@@ -123,7 +123,7 @@ test('MultiCompiler watches Node and Web but serves only Web output', async () =
   }
 });
 
-test('HMR setup mutates and injects into Web compiler only', async () => {
+test('HMR output configuration is applied to Web compiler only', async () => {
   const root = mkdtempSync(join(tmpdir(), 'rspack-multi-compiler-hot-'));
   const { compiler } = createCompiler(root);
   const [nodeCompiler, webCompiler] = compiler.compilers;
