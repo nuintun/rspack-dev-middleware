@@ -111,7 +111,7 @@ test('MultiCompiler watches Node and Web but serves only Web output', async () =
     assert.match(await webResponse.text(), /web/);
   } finally {
     if (appServer != null) {
-      appServer.closeAllConnections();
+      appServer.closeAllConnections?.();
       await new Promise(resolve => appServer.close(resolve));
     }
 
