@@ -6,7 +6,7 @@
 
 **Architecture:** Add one internal helper that selects child compilers by `compiler.platform.web`. Use it for dev filesystem setup, write-to-disk hooks, public-path validation, and HMR setup; filter Web stats only when generating HTTP file-service paths. Keep MultiCompiler watch and aggregate compilation hooks unchanged.
 
-**Tech Stack:** TypeScript, Rspack 2.x, Koa 3, Node.js native test runner, existing project dependencies.
+**Tech Stack:** TypeScript, Rspack 2.x, Koa 3, Node.js native test runner, existing project dependencies. Regression tests are JavaScript `.mjs` files so they run on the package's Node.js 18 minimum.
 
 **Spec:** `docs/superpowers/specs/2026-12-18-multi-compiler-web-dev-design.md`
 
@@ -33,6 +33,7 @@
 ### Task 1: Add Web compiler selection and scope dev filesystem behavior
 
 **Files:**
+- Modify: `package.json` (add the dedicated `test:multi-compiler` script)
 - Modify: `src/server/utils.ts`
 - Modify: `src/server/dev/utils/setupOutputFileSystem.ts`
 - Modify: `src/server/dev/utils/setupWriteToDisk.ts`
@@ -47,7 +48,7 @@
   - Node compiler retains its original output filesystem.
   - `writeToDisk` hook is registered for Web but not Node.
   - function-valued `publicPath` is rejected for Web and ignored for Node.
-- [ ] **Step 2: Run the focused test** with `node --test tests/multi-compiler.test.mjs`; confirm failures reflect the current all-compiler setup.
+- [ ] **Step 2: Run the focused test** with `pnpm test:multi-compiler`; confirm failures reflect the current all-compiler setup.
 - [ ] **Step 3: Implement `getWebCompilers`** in `src/server/utils.ts`; use it in `assertPublicPath`, `setupOutputFileSystem`, and `setupWriteToDisk`.
 - [ ] **Step 4: Run the focused test** and confirm all assertions pass.
 - [ ] **Step 5: Run `pnpm lint`** and confirm TypeScript has no errors.
@@ -66,7 +67,7 @@
 - [ ] **Step 1: Add failing tests** proving only Web receives HMR filename overrides, HMR plugin/client entry injection, and Web-only file-service paths.
 - [ ] **Step 2: Run the focused test** and confirm it fails because current code processes all children.
 - [ ] **Step 3: Filter HMR setup** in `Socket` to `getWebCompilers(compiler)`; filter `getPaths` using `compilation.compiler.platform.web`.
-- [ ] **Step 4: Run the focused test** and confirm it passes.
+- [ ] **Step 4: Run `pnpm test:multi-compiler` and confirm it passes.
 - [ ] **Step 5: Verify aggregate stats are unchanged**: `onCompilationDone` still receives the original MultiStats with both child stats.
 
 ### Task 3: Verify unified watch and regression behavior
