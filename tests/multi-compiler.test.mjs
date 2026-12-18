@@ -165,3 +165,159 @@ test('function publicPath is rejected only for Web compilers', async () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+test('MultiCompiler serves shared public paths and prefers the most specific prefix', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'rspack-multi-compiler-shared-path-'));
+  const entries = ['alpha', 'beta', 'root'];
+  const configs = [
+    {
+      name: 'alpha',
+      filename: 'alpha.js',
+      publicPath: '/assets/',
+      outputPath: join(root, 'alpha-output')
+    },
+    {
+      name: 'beta',
+      filename: 'beta.js',
+      publicPath: '/assets/',
+      outputPath: join(root, 'beta-output')
+    },
+    {
+      name: 'root',
+      filename: 'assets/alpha.js',
+      publicPath: '/',
+      outputPath: join(root, 'root-output')
+    }
+  ];
+  const fs = createFsFromVolume(new Volume());
+  let middleware;
+  let appServer;
+
+  try {
+    mkdirSync(root, { recursive: true });
+
+    for (const entry of entries) {
+      writeFileSync(join(root, `${entry}.js`), `console.log("${entry}");`);
+    }
+
+    const compiler = rspack(configs.map(({ name, filename, publicPath, outputPath }) => ({
+      name,
+      mode: 'development',
+      target: 'web',
+      context: root,
+      entry: join(root, `${name}.js`),
+      output: {
+        path: outputPath,
+        filename,
+        publicPath
+      }
+    })));
+
+    middleware = await server(compiler, { hot: false, fs });
+
+    const app = new Koa();
+    app.use(middleware);
+    appServer = app.listen(0);
+    await new Promise(resolve => appServer.once('listening', resolve));
+    const address = appServer.address();
+
+    const alphaResponse = await fetch(`http://127.0.0.1:${address.port}/assets/alpha.js`);
+    const betaResponse = await fetch(`http://127.0.0.1:${address.port}/assets/beta.js`);
+
+    assert.equal(alphaResponse.status, 200);
+    assert.equal(betaResponse.status, 200);
+    assert.match(await alphaResponse.text(), /alpha/);
+    assert.match(await betaResponse.text(), /beta/);
+  } finally {
+    if (appServer != null) {
+      appServer.closeAllConnections?.();
+      await new Promise(resolve => appServer.close(resolve));
+    }
+
+    if (middleware != null) {
+      await close(middleware);
+    }
+
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('MultiCompiler refreshes hash-based public paths after recompilation', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'rspack-multi-compiler-hash-path-'));
+  const entry = join(root, 'web.js');
+  const outputPath = join(root, 'web-output');
+  const fs = createFsFromVolume(new Volume());
+  const statsResults = [];
+  let middleware;
+  let appServer;
+
+  try {
+    mkdirSync(root, { recursive: true });
+    writeFileSync(entry, 'console.log("initial");');
+
+    const compiler = rspack({
+      mode: 'development',
+      target: 'web',
+      context: root,
+      entry,
+      output: {
+        path: outputPath,
+        filename: 'main.js',
+        publicPath: '/assets/[fullhash]/'
+      }
+    });
+
+    middleware = await server(compiler, {
+      hot: false,
+      fs,
+      onCompilationDone(stats) {
+        statsResults.push(stats);
+      }
+    });
+
+    const app = new Koa();
+    app.use(middleware);
+    appServer = app.listen(0);
+    await new Promise(resolve => appServer.once('listening', resolve));
+    const address = appServer.address();
+    const getPublicPath = stats => stats.compilation.getPath('/assets/[fullhash]/');
+    const initialStats = statsResults.at(-1);
+    const initialPublicPath = getPublicPath(initialStats);
+    const initialResponse = await fetch(`http://127.0.0.1:${address.port}${initialPublicPath}main.js`);
+
+    assert.equal(initialResponse.status, 200);
+    assert.match(await initialResponse.text(), /initial/);
+
+    writeFileSync(entry, 'console.log("updated");');
+
+    await new Promise((resolve, reject) => {
+      middleware.invalidate(error => {
+        if (error != null) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      });
+    });
+
+    const nextStats = statsResults.at(-1);
+    const nextPublicPath = getPublicPath(nextStats);
+    const nextResponse = await fetch(`http://127.0.0.1:${address.port}${nextPublicPath}main.js`);
+
+    assert.notEqual(nextPublicPath, initialPublicPath);
+    assert.equal(nextResponse.status, 200);
+    assert.match(await nextResponse.text(), /updated/);
+  } finally {
+    if (appServer != null) {
+      appServer.closeAllConnections?.();
+      await new Promise(resolve => appServer.close(resolve));
+    }
+
+    if (middleware != null) {
+      await close(middleware);
+    }
+
+    rmSync(root, { recursive: true, force: true });
+  }
+});
