@@ -166,7 +166,6 @@ test('function publicPath is rejected only for Web compilers', async () => {
   }
 });
 
-
 test('MultiCompiler serves shared public paths and prefers the most specific prefix', async () => {
   const root = mkdtempSync(join(tmpdir(), 'rspack-multi-compiler-shared-path-'));
   const entries = ['alpha', 'beta', 'root'];
