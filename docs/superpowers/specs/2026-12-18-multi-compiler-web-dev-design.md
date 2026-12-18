@@ -20,6 +20,7 @@ Allow `rspack([nodeConfig, webConfig])` to use one dev-middleware instance while
 - Do not add public options or dependencies.
 - Do not change the public middleware/Expose API.
 - Do not change production compilation behavior.
+- Do not filter public aggregate compilation callbacks or logging stats.
 
 ## Approaches
 
@@ -34,9 +35,10 @@ Allow `rspack([nodeConfig, webConfig])` to use one dev-middleware instance while
 - Set the middleware output filesystem only on Web compilers.
 - Register write-to-disk hooks only on Web compilers; Node's native output path remains untouched.
 - Validate `output.publicPath` only for Web compilers because only they are served by this middleware.
-- Register dev lifecycle hooks on Web compilers and retain the original MultiCompiler watcher for lifecycle control. The implementation must preserve a coherent dev-ready state when child compilers finish independently; tests must cover Node-first and Web-first completion.
+- Keep `setupHooks` on the original compiler. MultiCompiler's aggregate `done` hook continues to supply complete MultiStats to `onCompilationDone`, logging, and existing callbacks; do not change their public semantics.
 - Inject HMR output names, hooks, HMR plugin, and client only into Web compilers.
-- Filter MultiStats to Web child stats before deriving HTTP file services or exposing dev compilation callbacks/stats. Keep Node compilation active without making its assets available through the Web middleware.
+- Filter child compilation stats by `compilation.compiler.platform.web` only when deriving HTTP file-service paths. Node output must not be exposed through the Web middleware.
+- If there are no Web compilers, do not inject HMR client/plugins into Node compilers. Preserve the existing shared watch lifecycle and public middleware API.
 
 ## Constraints
 
@@ -48,4 +50,4 @@ Allow `rspack([nodeConfig, webConfig])` to use one dev-middleware instance while
 
 ## Acceptance
 
-A regression test with one Node compiler and one Web compiler proves that both are watched, Node output is not redirected to middleware memfs or served over HTTP, and only Web receives HMR/client injection. Existing test/build/type-check commands must also pass.
+A regression test with one Node compiler and one Web compiler proves that both are watched, Node output is not redirected to middleware memfs or served over HTTP, only Web receives HMR/client injection, and aggregate callbacks still receive the original MultiStats. Existing test/build/type-check commands must also pass.
