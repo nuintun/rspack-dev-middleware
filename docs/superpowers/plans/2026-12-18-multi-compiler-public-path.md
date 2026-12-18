@@ -29,7 +29,7 @@
 - A broad prefix must not shadow a more-specific prefix; test this in Task 1.
 - A missing file in an earlier service must allow the next same-prefix service to respond; cover this in Task 1.
 - A new Stats object must replace stale output path/public path mappings; test this in Task 2.
-- A null Stats value during invalidation must not erase the last valid service list; cover this in Task 2 if the existing test harness can observe the invalidation window without timing-sensitive sleeps.
+- A new Stats object after invalidation must replace the stale output path/public path mapping; test this in Task 2.
 
 ---
 
