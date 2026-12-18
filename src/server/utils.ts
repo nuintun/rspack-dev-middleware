@@ -31,16 +31,12 @@ export function assertPublicPath(compiler: UnionCompiler): never | void {
   }
 }
 
-export function getCompilers(compiler: UnionCompiler): rspack.Compiler[] {
+export function getWebCompilers(compiler: UnionCompiler): rspack.Compiler[] {
   if (isMultiCompiler(compiler)) {
-    return compiler.compilers;
+    return compiler.compilers.filter(compiler => compiler.platform.web);
   }
 
-  return [compiler];
-}
-
-export function getWebCompilers(compiler: UnionCompiler): rspack.Compiler[] {
-  return getCompilers(compiler).filter(compiler => compiler.platform.web);
+  return compiler.platform.web ? [compiler] : [];
 }
 
 export function toStatsPreset(stats?: rspack.StatsValue): rspack.StatsOptions {
