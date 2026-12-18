@@ -95,6 +95,7 @@ test('MultiCompiler watches Node and Web but serves only Web output', async () =
     assert.equal(statsResults.length, 1);
     assert.equal('stats' in statsResults[0], true);
     assert.equal(statsResults[0].stats.length, 2);
+    assert.equal(writePaths.length > 0, true);
     assert.equal(writePaths.every(path => path.startsWith(webOutput)), true);
 
     const app = new Koa();
@@ -110,6 +111,7 @@ test('MultiCompiler watches Node and Web but serves only Web output', async () =
     assert.match(await webResponse.text(), /web/);
   } finally {
     if (appServer != null) {
+      appServer.closeAllConnections();
       await new Promise(resolve => appServer.close(resolve));
     }
 
