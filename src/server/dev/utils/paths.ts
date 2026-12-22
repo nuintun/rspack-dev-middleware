@@ -22,7 +22,7 @@ function getStats(stats: UnionStats): rspack.Stats[] {
 }
 
 function getPublicPath(compilation: rspack.Compilation): string {
-  const { publicPath = '' } = compilation.outputOptions;
+  const { publicPath = '' } = compilation.options.output;
 
   // @see https://webpack.js.org/guides/public-path/#automatic-publicpath
   if (publicPath === 'auto') {
@@ -38,7 +38,7 @@ function getPublicPath(compilation: rspack.Compilation): string {
 
 function getOutputPath(compilation: rspack.Compilation): string {
   // The `output.path` is always present and always absolute.
-  const { path } = compilation.outputOptions;
+  const { path } = compilation.options.output;
 
   // Get the path.
   return compilation.getPath(path ?? '');
