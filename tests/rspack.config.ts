@@ -58,9 +58,6 @@ const compiler = rspack({
     path: resolve('wwwroot/public'),
     assetModuleFilename: `[path][name][ext]`
   },
-  experiments: {
-    css: true
-  },
   module: {
     parser: {
       'css/auto': {
