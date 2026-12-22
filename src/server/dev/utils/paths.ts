@@ -5,7 +5,7 @@
 import * as rspack from '@rspack/core';
 import { UnionStats } from '/server/interface';
 
-type PathsItem = [
+export type PathsItem = [
   // Output path.
   outputPath: string,
   // Public path.
