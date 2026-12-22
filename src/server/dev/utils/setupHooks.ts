@@ -76,10 +76,8 @@ export function setupHooks(context: InitialContext): void {
 
     // Do the stuff in nextTick, because bundle may be invalidated if a change happened while compiling.
     process.nextTick(() => {
-      const { stats } = context;
-
-      // Check if still in valid state.
-      if (stats != null) {
+      // Check if still in valid state and this compilation is current.
+      if (context.stats === stats) {
         // Call onCompilationDone.
         onCompilationDone(stats, statsOptions);
 
