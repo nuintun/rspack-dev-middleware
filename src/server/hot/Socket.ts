@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import WebSocket, { WebSocketServer } from 'ws';
-import { getCompilers, PLUGIN_NAME } from '/server/utils';
+import { getWebCompilers, PLUGIN_NAME } from '/server/utils';
 import { GetProp, Logger, UnionCompiler } from '/server/interface';
 import { CompilerContext, NormalizedOptions, Options } from './interface';
 import { BASE_URL, getOptions, getStatsOptions, getTimestamp, hasIssues, isUpgradable } from './utils';
@@ -34,7 +34,7 @@ export class Socket {
     this.#logger = compiler.getInfrastructureLogger(PLUGIN_NAME);
     this.#server = new WebSocketServer({ noServer: true, path: this.#options.path });
 
-    const compilers = getCompilers(compiler);
+    const compilers = getWebCompilers(compiler);
     const contexts = new Map<string, CompilerContext>();
 
     for (const compiler of compilers) {

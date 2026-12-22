@@ -50,6 +50,10 @@ export function getPaths(stats: UnionStats): PathsItem[] {
 
   // Get the paths.
   for (const { compilation } of childStats) {
+    if (!compilation.compiler.platform.web) {
+      continue;
+    }
+
     const outputPath = getOutputPath(compilation);
     const publicPath = getPublicPath(compilation);
 
